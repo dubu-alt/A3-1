@@ -10,8 +10,8 @@ import cv2
 import numpy as np
 
 DEFAULT_BLUR = 5      # 가우시안 커널 크기 (홀수)
-DEFAULT_LOW = 50      # Canny 낮은 임계값
-DEFAULT_HIGH = 150    # Canny 높은 임계값
+DEFAULT_LOW = 30      # Canny 낮은 임계값 (5가지 조합 실험 중 20장 성공이 가장 많았던 값)
+DEFAULT_HIGH = 100    # Canny 높은 임계값
 MIN_AREA_RATIO = 0.1  # 이미지 넓이의 10%보다 작은 윤곽선은 노이즈로 본다
 PROCESS_HEIGHT = 500  # 검출은 이 높이로 줄여서 한다
 OUTPUT_DIR = Path(__file__).parent / "output"
