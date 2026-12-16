@@ -14,3 +14,8 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# 평가 결과는 한눈에 보는 sheet.jpg와 최종 설정의 스캔 결과만 올린다 (용량)
+output/eval_*/*
+!output/eval_*/sheet.jpg
+!output/eval_b5_l30_h100/*_scanned.png
