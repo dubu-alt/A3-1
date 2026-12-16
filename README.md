@@ -26,6 +26,17 @@ python scanner.py "cv19_test_images/깔끔한 서비스 이용 신청서-1.png"
 python test_scanner.py
 ```
 
+## 평가와 분석
+
+```bash
+python evaluate.py                              # 20장 일괄 처리 (기본: 블러 5, Canny 30/100)
+python evaluate.py --blur 9 --low 30 --high 100 # 다른 파라미터로 비교 (GUI 없는 환경에서도 동작)
+python eda.py                                   # 히스토그램 분석 → output/eda/
+```
+
+- 성공 판정은 결과 이미지를 보고 `conditions.csv`의 `success` 열(O/X)에 적습니다. 판정이 다 채워져 있으면 `evaluate.py`가 조건별 성공률 표를 출력합니다.
+- 분석 결과는 [REPORT.md](REPORT.md)에 있습니다.
+
 ## 처리 과정
 
 1. 검출용으로 높이 500px로 축소
