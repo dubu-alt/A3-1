@@ -18,6 +18,8 @@ OUTPUT_DIR = Path(__file__).parent / "output"
 
 
 def load_image(path):
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"파일이 없습니다: {path}")
     # cv2.imread는 일부 환경에서 한글 경로를 못 읽어서, 바이트로 읽은 뒤 디코딩한다.
     data = np.fromfile(str(path), dtype=np.uint8)
     img = cv2.imdecode(data, cv2.IMREAD_COLOR)
@@ -151,4 +153,8 @@ def run_gui(path):
 
 if __name__ == "__main__":
     image_path = sys.argv[1] if len(sys.argv) > 1 else input("이미지 경로를 입력하세요: ").strip()
-    run_gui(image_path)
+    try:
+        run_gui(image_path)
+    except FileNotFoundError as e:
+        # 없는 경로나 이미지가 아닌 파일이면 긴 에러 대신 원인만 알려 주고 종료한다.
+        sys.exit(f"오류: {e}")
