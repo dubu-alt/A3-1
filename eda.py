@@ -1,18 +1,10 @@
-"""이미지 탐색적 분석(EDA): 밝기 히스토그램과 통계로 쉬운/어려운 케이스를 비교한다.
-
-실행: python eda.py
-- output/eda/histograms.png   : 20장 각각의 밝기 히스토그램
-- output/eda/easy_vs_hard.png : 쉬운 케이스 vs 어려운 케이스 평균 히스토그램
-- output/eda/darkness.png     : 같은 사진을 점점 어둡게 했을 때 히스토그램과 엣지 변화
-- output/eda/stats.csv        : 이미지별 밝기 통계
-"""
 import csv
 from pathlib import Path
 
 import cv2
 import matplotlib
 
-matplotlib.use("Agg")  # 창을 띄우지 않고 파일로만 저장
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -20,8 +12,8 @@ from scanner import DEFAULT_BLUR, DEFAULT_HIGH, DEFAULT_LOW, OUTPUT_DIR, PROCESS
 
 ROOT = Path(__file__).parent
 EASY = "단순 배경+정면"
-DARK_DEMO_NO = 5  # 어둡게 만들기 실험에 쓸 쉬운 케이스
-plt.rcParams["font.family"] = ["AppleGothic", "Malgun Gothic", "NanumGothic", "DejaVu Sans"]  # OS별 한글 글꼴
+DARK_DEMO_NO = 5
+plt.rcParams["font.family"] = ["AppleGothic", "Malgun Gothic", "NanumGothic", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
@@ -32,7 +24,7 @@ def load_small(file):
 
 
 def histogram(gray):
-    return np.bincount(gray.ravel(), minlength=256) / gray.size  # 밝기별 픽셀 비율
+    return np.bincount(gray.ravel(), minlength=256) / gray.size
 
 
 def plot_all(rows, grays, out_dir):
@@ -66,7 +58,7 @@ def plot_easy_vs_hard(rows, grays, out_dir):
 
 
 def darkness_experiment(small, out_dir):
-    """그림자를 흉내 내어 밝기에 0.2~1.0을 곱하고, 같은 Canny 임계값으로 엣지가 얼마나 남는지 본다."""
+    """밝기에 0.2~1.0을 곱해 그림자를 흉내 내고, 같은 Canny 값으로 엣지가 얼마나 남는지 본다."""
     factors = [1.0, 0.7, 0.4, 0.2]
     fig, axes = plt.subplots(2, len(factors), figsize=(16, 7))
     results = []

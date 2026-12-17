@@ -1,10 +1,3 @@
-"""20장 일괄 평가: 같은 파라미터로 전부 처리해 결과를 저장하고, 조건별 성공률 표를 만든다.
-
-실행: python evaluate.py [--blur 5 --low 50 --high 150]
-- output/eval_b5_l50_h150/ 에 이미지별 윤곽선/스캔 결과와 한눈에 보는 sheet.jpg 저장
-- 성공 판정은 사람이 결과를 보고 conditions.csv 의 success 열(O/X)에 적는다.
-  판정이 적혀 있으면 조건별 성공률 표를 출력한다.
-"""
 import argparse
 import csv
 from pathlib import Path
@@ -19,7 +12,6 @@ GROUPS = ["단순 배경+정면", "그림자", "45도 이상 기울어짐", "복
 
 
 def tile(contours, result, no, size=(180, 240)):
-    """윤곽선 이미지와 스캔 결과를 나란히 붙인 작은 칸 (sheet.jpg 용)."""
     if result is None:
         result = np.full((size[1], size[0]), 90, np.uint8)
         cv2.putText(result, "NOT FOUND", (20, size[1] // 2), cv2.FONT_HERSHEY_SIMPLEX, 0.7, 255, 2)
@@ -30,6 +22,7 @@ def tile(contours, result, no, size=(180, 240)):
 
 
 def evaluate(blur, low, high):
+    """20장을 같은 파라미터로 처리해 결과 이미지와 sheet.jpg를 저장한다."""
     rows = list(csv.DictReader(open(ROOT / "conditions.csv", encoding="utf-8")))
     out_dir = OUTPUT_DIR / f"eval_b{blur}_l{low}_h{high}"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -52,7 +45,7 @@ def evaluate(blur, low, high):
 
 
 def summary(rows):
-    """conditions.csv 의 success(O/X) 판정으로 조건별 성공률 마크다운 표를 만든다."""
+    """conditions.csv의 O/X 판정으로 조건별 성공률 표를 만든다."""
     judged = [r for r in rows if r.get("success", "").strip() in ("O", "X")]
     if len(judged) < len(rows):
         return None
