@@ -1,50 +1,104 @@
-# A3-1 문서 스캐너
+<h1 align="center">OpenCV 문서 스캐너와 규칙 기반 검출의 한계 분석</h1>
 
-OpenCV와 NumPy로 비스듬히 찍힌 문서를 찾아 반듯하게 펴 주는 스캐너입니다.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV">
+  <img src="https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white" alt="NumPy">
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=flat-square" alt="Matplotlib">
+</p>
 
-## 준비
+비스듬히 찍힌 문서 사진에서 테두리를 찾아 반듯한 직사각형으로 펴 주는 스캐너를 만들고, 표준 테스트 이미지 20장으로 어디까지 되는지 측정했다. 블러, Canny 엣지, 윤곽선, 투시 변환을 쓰는 규칙 기반 파이프라인이며, 문서 검출과 좌표 정렬은 [scanner.py](scanner.py)에 구현했다. 한 가지 파라미터로 20장 중 9장(45%)에 성공했고, 실패한 11장의 원인과 파라미터를 바꿔 가며 비교한 결과는 [분석 보고서](REPORT.md)에 정리했다.
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
+## 데이터와 평가 방법
 
-## 실행
+테스트 이미지는 [cv19_test_images/](cv19_test_images/)의 표준 테스트셋 20장이다. [conditions.csv](conditions.csv)에서 조건별로 5장씩 네 그룹(단순 배경+정면, 그림자, 45도 이상 기울어짐, 복잡한 배경)으로 나눴고, 이미지마다 조명, 각도, 배경과 성공 여부를 적었다.
 
-```bash
-python scanner.py "cv19_test_images/깔끔한 서비스 이용 신청서-1.png"
-```
-
-- 창 5개(Original, Preprocessed, Edges, Contours, Result)와 Controls 트랙바 창이 열립니다.
-- 트랙바로 Blur Kernel, Canny Low, Canny High를 바꾸면 결과가 바로 바뀝니다.
-- `s`: 결과를 `output/scanned_<파일명>.png`로 저장, `q` 또는 `ESC`: 종료
-
-## 테스트
-
-```bash
-python test_scanner.py
-```
-
-## 평가와 분석
-
-```bash
-python evaluate.py                              # 20장 일괄 처리 (기본: 블러 5, Canny 30/100)
-python evaluate.py --blur 9 --low 30 --high 100 # 다른 파라미터로 비교 (GUI 없는 환경에서도 동작)
-python eda.py                                   # 히스토그램 분석 → output/eda/
-```
-
-- 성공 판정은 결과 이미지를 보고 `conditions.csv`의 `success` 열(O/X)에 적습니다. 판정이 다 채워져 있으면 `evaluate.py`가 조건별 성공률 표를 출력합니다.
-- 분석 결과는 [REPORT.md](REPORT.md)에 있습니다.
+성공 기준은 꼭짓점 4개가 문서 모서리에 맞게 잡히고 결과가 반듯한 직사각형으로 펴진 경우다. 결과 이미지를 사람이 눈으로 보고 판정했다. 고정 파라미터는 블러 커널 5, Canny 30/100이며, 아래 다섯 조합 중 성공이 가장 많았던 값이다.
 
 ## 처리 과정
 
 1. 검출용으로 높이 500px로 축소
 2. Grayscale 변환 + 가우시안 블러
 3. Canny 엣지 검출 + 닫힘 연산으로 끊긴 테두리 메우기
-4. 윤곽선 → 볼록 껍질 → 면적 필터(10% 이상) → approxPolyDP로 꼭짓점 4개 찾기
-5. 좌표 정렬(좌상, 우상, 우하, 좌하), 각도 기반으로 직접 구현
+4. 윤곽선 → 볼록 껍질 → 면적 필터(이미지의 10% 이상) → approxPolyDP로 꼭짓점 4개 찾기
+5. 좌표 정렬(좌상, 우상, 우하, 좌하), 중심 기준 각도로 직접 구현
 6. getPerspectiveTransform + warpPerspective로 원본 해상도에서 펴기
 7. 적응형 이진화(Adaptive Threshold)
 
-테스트 이미지: 표준 테스트셋 `cv19_test_images/` 20장. 조건별 그룹은 `conditions.csv`에 있습니다.
+## 분석 결과
+
+| 조건 | 테스트 수 | 성공 | 실패 | 성공률 |
+| --- | ---: | ---: | ---: | ---: |
+| 단순 배경+정면 | 5 | 4 | 1 | 80% |
+| 그림자 | 5 | 3 | 2 | 60% |
+| 45도 이상 기울어짐 | 5 | 1 | 4 | 20% |
+| 복잡한 배경 | 5 | 1 | 4 | 20% |
+| **전체** | **20** | **9** | **11** | **45%** |
+
+<p align="center">
+  <img src="output/eval_b5_l30_h100/sheet.jpg" alt="20장 처리 결과 한눈에 보기" width="720">
+</p>
+
+이미지마다 왼쪽은 검출한 사각형(빨간 선), 오른쪽은 변환과 이진화 결과다. 실패 사례는 대부분 배경 질감이 엣지가 되어 테두리와 붙거나(4, 6, 9, 14), 흰 종이와 흰 배경의 밝기 차이가 작은 경우(7)였다. 문서가 화면 밖으로 나갔거나(16), 화면을 꽉 채웠거나(17), 여러 장이 붙어 있는(20) 사진은 "꼭짓점 4개짜리 가장 큰 사각형이 문서"라는 규칙의 전제가 깨져서 실패했다.
+
+같은 20장을 다섯 가지 파라미터 조합으로 돌려 각각 눈으로 판정했다.
+
+| 조합 | b5, 30/100 | b5, 50/150 | b5, 75/200 | b9, 30/100 | b11, 75/200 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 성공 수 | **9** | 7 | 8 | 7 | 5 |
+
+하나의 값으로 고르면 최대 9장(45%)이지만, 이미지마다 맞는 조합을 따로 고르면 15장(75%)이 성공한다. 5장(7, 10, 16, 17, 20)은 어떤 조합에서도 실패했다. 그림자 쪽 테두리가 흐린 13번은 낮은 임계값이, 무늬 천 위의 4번은 높은 임계값이 필요해서 서로 반대 값을 원한다.
+
+### 밝기 분포 분석 (EDA)
+
+| 구분 | 평균 밝기 | 표준편차 | 어두운 픽셀(<100) 비율 |
+| --- | ---: | ---: | ---: |
+| 쉬운 케이스 (5장) | 208 | 40 | 4% |
+| 어려운 케이스 (15장) | 144 | 59 | 28% |
+
+<p align="center">
+  <img src="output/eda/easy_vs_hard.png" alt="쉬운 케이스와 어려운 케이스의 밝기 분포" width="560">
+</p>
+
+쉬운 케이스는 200~255 구간에 좁고 높게 몰려 있고, 어려운 케이스는 0~150 구간에 낮고 넓게 퍼진 꼬리가 있다. 같은 사진(5번)에 밝기 배율을 곱해 그림자를 흉내 내고 같은 Canny 30/100을 적용하면, 엣지 픽셀 비율이 x1.0에서 17.6%, x0.4에서 6.9%, x0.2에서 0.7%로 줄고 x0.2에서는 문서를 찾지 못했다. Canny는 밝기 차이의 절대 크기를 고정 임계값과 비교하기 때문에, 어두운 사진에서는 테두리의 차이가 임계값 아래로 내려간다.
+
+## 시사점
+
+1. **파라미터 하나로는 풀 수 없다.** 문서 테두리와 배경 무늬 중 어느 쪽의 밝기 차이가 큰지가 사진마다 달라서, 한 사진의 최적값이 다른 사진에서는 테두리를 지우거나 무늬를 살린다. 이미지마다 파라미터를 고르면 45%가 75%로 오르므로, 사진을 보고 값을 정하는 단계가 필요하다.
+2. **규칙을 더하면 새 실패가 생긴다.** 처음 버전(원본 해상도 Canny + 팽창)은 6장에서만 사각형을 찾았다. 축소, 닫힘 연산, 볼록 껍질을 추가하자 1, 2, 3, 13번이 새로 성공했지만, 닫힘 연산은 4번과 9번에서 배경 질감을 테두리에 붙였고 볼록 껍질은 10번에서 손과 펜까지 감싼 사각형을 만들었다.
+3. **실패 5장은 파라미터가 아니라 규칙의 전제 문제다.** 화면 밖으로 나간 모서리, 문서를 꽉 채운 사진, 콜라주는 어떤 조합에서도 실패했다. 이 경우는 임계값을 조정하는 방식으로는 해결되지 않는다.
+4. **학습 기반 접근이 다음 후보다(가설).** 사진과 정답 꼭짓점 쌍으로 모델을 학습시키면 사진마다 다른 단서를 쓰도록 만들 수 있다고 본다. 다만 이번 실험에서 검증한 것은 아니며, 정답을 표시한 데이터가 많이 필요하고 학습에 없던 환경에서는 똑같이 틀릴 수 있다.
+
+## 한계
+
+- 성공 여부를 사람이 눈으로 판정해서 판정 기준에 주관이 들어간다.
+- 테스트 이미지가 20장뿐이고, 최고 성적 조합(45%)을 같은 20장에서 골랐다. 새 사진에서는 성능이 이보다 낮을 수 있다.
+- 비교한 파라미터 조합은 다섯 가지뿐이라 더 촘촘히 탐색하면 결과가 달라질 수 있다. 이미지별 최적 조합 75%도 사후에 고른 값이다.
+- 규칙 추가의 효과는 개별 이미지 사례로만 확인했고, 규칙을 하나씩 뺀 비교(ablation)는 하지 않았다.
+
+## 로컬 실행
+
+Python 3.12 환경에서 가상환경을 만들고 의존성을 설치한다.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+한 장을 트랙바 GUI로 확인한다. 창 5개(Original, Preprocessed, Edges, Contours, Result)와 Controls 창이 열리고, Blur Kernel, Canny Low, Canny High를 바꾸면 결과가 바로 바뀐다. `s`를 누르면 `output/scanned_<파일명>.png`로 저장하고, `q` 또는 `ESC`로 종료한다.
+
+```bash
+python scanner.py "cv19_test_images/깔끔한 서비스 이용 신청서-1.png"
+```
+
+테스트와 평가, 분석은 GUI 없는 환경에서도 동작한다.
+
+```bash
+python test_scanner.py                          # 좌표 정렬과 사각형 검출 테스트
+python evaluate.py                              # 20장 일괄 처리 (기본: 블러 5, Canny 30/100)
+python evaluate.py --blur 9 --low 30 --high 100 # 다른 파라미터로 비교
+python eda.py                                   # 히스토그램 분석 → output/eda/
+```
+
+`conditions.csv`의 `success` 열(O/X)이 모두 채워져 있으면 `evaluate.py`가 조건별 성공률 표를 출력한다. 용량 때문에 저장소에는 각 평가의 `sheet.jpg`와 최종 설정(b5, 30/100)의 스캔 결과만 올려 두었고, 나머지는 `evaluate.py`를 실행하면 `output/eval_*/`에 생성된다.
